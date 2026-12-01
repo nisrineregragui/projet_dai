@@ -3,7 +3,7 @@
 **Groupe :** G2  ·  **Membres :** Bouthaina Bouargane  ·  **Date :** 01/12/2026 ·  **Heure :**19:05
 
 > Remplissez chaque partie dans ce fichier, puis rendez-le avec la pull request du TP7.
-> Collez les sorties du terminal entre les lignes ``` (trois accents graves).
+> Collez les sorties du terminal entre les lignes ``` .
 
 ---
 
