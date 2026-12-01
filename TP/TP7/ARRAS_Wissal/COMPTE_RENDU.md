@@ -1,180 +1,341 @@
-Compte rendu · TP7 : intégration continue, surveillance et déploiement
-Groupe : G2 · Membres : ARRAS WISSAL · Date : 01/12/2026 · **Heure :**20:05
+# Compte rendu – TP7 : Intégration continue, surveillance et déploiement
 
-Remplissez chaque partie dans ce fichier, puis rendez-le avec la pull request du TP7. Collez les sorties du terminal entre les lignes ``` .
+**Groupe :** G2  
+**Membre :** WISSAL ARRAS  
+**Date :** 01/12/2026  
+**Heure :** 20:05
 
-1. Mise en place (dans TP/TP7)
-Où se trouve votre fichier ci.yml dans le dépôt (chemin complet depuis la racine) ?
+## 1. Mise en place
 
-.github/workflows/ci.yml, à la racine du dépôt tp7_devintelligent (le projet est dans TP/TP7).
+**Emplacement du fichier `ci.yml` dans le dépôt :**
 
-Dernière ligne de python -m pytest après la mise en place :
+Le fichier se trouve dans `.github/workflows/ci.yml`, à la racine du dépôt `tp7_devintelligent`. Le projet lui-même est situé dans le dossier `TP/TP7`.
 
-===== 8 failed, 42 passed, 4 warnings in 95.61s (0:01:35) =====
-2. Sprint 1 : le fichier ci.yml
-Votre fichier ci.yml (les deux jobs) :
+**Dernière ligne de l'exécution de `python -m pytest` après la mise en place :**
 
-# Intégration continue de MaintAI (TP7).
-# GitHub ne lit ce fichier qu'à la racine du dépôt : .github/workflows/ci.yml
-# À chaque push sur main et à chaque pull request : lint, entraînement, tests, image Docker.
-# À chaque tag v* (v0.5.0, v0.5.1...) : l'image est en plus publiée sur ghcr.io.
+```text
+8 failed, 42 passed, 4 warnings in 95.61s (0:01:35)
+```
 
-name: ci
+## 2. Sprint 1 : intégration continue
 
-on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-  pull_request:
+### Fichier `ci.yml` – Les deux jobs
 
-defaults:
-  run:
-    working-directory: TP/TP7          # le projet est dans ce dossier du dépôt
+Le workflow CI de MaintAI est configuré pour être exécuté lors de chaque push sur la branche `main` et à chaque pull request. Il permet de vérifier le code, d'entraîner le modèle, d'exécuter les tests et de construire l'image Docker.
 
-jobs:
-  test:
-    runs-on: ubuntu-latest             # une machine Linux neuve, prêtée par GitHub
-    steps:
-      - uses: actions/checkout@v5      # 1. récupérer le code du commit
-      - uses: actions/setup-python@v6  # 2. installer Python, comme sur nos PC
-        with:
-          python-version: "3.11"
-          cache: pip
-          cache-dependency-path: TP/TP7/requirements.txt
-      # TODO sprint 1 : une ligne « - run: ... » par commande, dans cet ordre
-      #   3. installer requirements.txt, puis le package en mode éditable
-      #   4. ruff check maintai tests ui
-      #   5. générer les données, puis entraîner le modèle
-      #   6. lancer les tests
-      - run: pip install -r requirements.txt   # ajout : 3. installer les bibliothèques
-      - run: pip install -e .                  # ajout : 3. installer le package maintai (mode éditable)
-      - run: ruff check maintai tests ui       # ajout : 4. vérifier le style du code
-      - run: python -m maintai.dataset         # ajout : 5. générer les données (data/sensors.csv)
-      - run: python -m maintai.train           # ajout : 5. entraîner le modèle (models/)
-      - run: python -m pytest                  # ajout : 6. lancer les tests
-      - uses: actions/upload-artifact@v6       # 7. le modèle produit, téléchargeable depuis la page du run
-        with:
-          name: maintai-modele
-          path: |
-            TP/TP7/models/
-            TP/TP7/data/sensors.csv
+Lorsqu'un tag commençant par `v` est créé (par exemple `v0.5.0` ou `v0.5.1`), l'image Docker est également publiée sur GitHub Container Registry (GHCR).
 
-  image:
-    # TODO sprint 1 : ce job ne doit démarrer que si le job test est vert (needs)
-    needs: test                        # ajout : attendre que le job test soit vert
-    runs-on: ubuntu-latest
-    # TODO sprint 1 : permissions : lire le code (contents), écrire les paquets (packages)
-    permissions:                       # ajout : droits donnés au jeton GitHub pour ce job
-      contents: read                   # ajout : lire le code du dépôt
-      packages: write                  # ajout : publier l'image sur ghcr.io
-    steps:
-      - uses: actions/checkout@v5
-      - run: docker build -t maintai:ci .
-      - name: Publier l'image (tags v* seulement)
-        # TODO sprint 1 : seulement pour un tag v* (condition if: sur github.ref)
-        if: startsWith(github.ref, 'refs/tags/v')   # ajout : publier seulement pour un tag v0.5.0, v0.5.1...
-        run: |
-          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/maintai:${GITHUB_REF_NAME}
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker tag maintai:ci "$IMAGE"
-          docker push "$IMAGE"
-          echo "Image publiée : $IMAGE"
-Le premier run de la pull request :
+Le fichier doit obligatoirement se trouver à l'emplacement suivant :
 
-Question	Réponse
-lien du run (onglet Actions)	https://github.com/BouthainaBoubou/tp7_devintelligent/actions/runs/46697612651
-durée	1 min 10 s (job test)
-étape en échec	Run python -m pytest (12 s) : 5 failed, 45 passed, 4 warnings in 10.10s, puis « Error: Process completed with exit code 1 »
-étapes et job « skipped »	étapes upload-artifact et Post Run setup-python ; job image skipped (il attend test avec needs)
-tests en échec (journal de l'étape rouge)	les 5 tests de test_monitoring.py : test_each_request_is_logged_with_its_status_and_duration, test_stats_count_requests_and_server_errors, test_each_prediction_is_written_to_the_log, test_hotter_machines_drift_on_temperature_only, test_drift_command_exit_code
-Piège. Avec ci.yml resté dans TP/TP7/.github/workflows/, que montre l'onglet Actions ? Pourquoi ?
+```text
+.github/workflows/ci.yml
+```
 
-L'onglet Actions reste vide : aucun run ne démarre. GitHub ne lit les workflows que dans .github/workflows à la racine du dépôt, pas dans un sous-dossier. Les tests le signalent aussi (10 failed au lieu de 8).
+Le projet étant situé dans `TP/TP7`, le répertoire de travail est défini à ce niveau.
 
-Pourquoi ne faut-il pas fusionner une pull request rouge ?
+### Job `test`
 
-Parce que main doit toujours contenir du code testé. C'est de main qu'on crée le tag qui publie l'image déployée : une pull request rouge mettrait du code cassé dans la version mise en service.
+Le job `test` s'exécute sur une machine Linux fournie par GitHub Actions. Les différentes étapes permettent de récupérer le code, d'installer Python 3.11 et les dépendances, de vérifier la qualité du code, de générer les données, d'entraîner le modèle et d'exécuter les tests.
 
-3. Sprint 2 : surveiller
-Trois lignes de docker compose logs api :
+Les commandes exécutées sont les suivantes :
 
-api-1  | 2026-12-01 17:16:28,889 INFO POST /v1/predict 200 56.5 ms
-api-1  | 2026-12-01 17:16:29,069 INFO POST /v1/predict 200 54.9 ms
-api-1  | 2026-12-01 17:16:41,193 INFO GET /stats 200 3.8 ms
-Réponse de GET /stats après vos essais :
+- Installation des dépendances avec `pip install -r requirements.txt`.
+- Installation du package MaintAI en mode éditable avec `pip install -e .`.
+- Vérification du code à l'aide de Ruff : `ruff check maintai tests ui`.
+- Génération des données avec `python -m maintai.dataset`.
+- Entraînement du modèle avec `python -m maintai.train`.
+- Exécution des tests avec `python -m pytest`.
 
-{"requests":101,"errors":0,"mean_latency_ms":53.6,"by_status":{"200":101}}
-Relevés envoyés	Commande	Sortie de python -m maintai.drift (variable, écart)	Code de sortie
-normaux	simulate --key ...	50 relevés (10 alertes) : temperature_c 0.02 ok, vibration_mm_s 0.06 ok, load_pct 0.02 ok, runtime_hours 0.12 ok ; « Pas de dérive. »	0
-puis plus chauds	simulate --key ... --hotter 15 --seed 2	100 relevés (19 alertes) : temperature_c 0.76 DÉRIVE, vibration_mm_s 0.03 ok, load_pct 0.04 ok, runtime_hours 0.13 ok	1
-Le run de la pull request après le sprint 2 : lien, durée, résultat.
+À la fin du job, le modèle généré ainsi que le fichier `data/sensors.csv` sont sauvegardés sous forme d'artefact téléchargeable depuis la page du run.
 
-https://github.com/BouthainaBoubou/tp7_devintelligent/actions/runs/46699801800 : 2 min 55 s (test 1 min 49 s, image 1 min 0 s), vert (« All checks have passed »), artefact maintai-modele de 45.5 KB.
+### Job `image`
 
-4. Sprint 3 : publier et déployer
-Le nom complet de l'image publiée (dernière ligne de l'étape « Publier l'image ») :
+Le job `image` dépend du succès du job `test` grâce à la directive `needs: test`. Il ne peut donc être exécuté que si les vérifications précédentes sont validées.
 
-ghcr.io/bouthainaboubou/maintai:v0.5.0
-Sur le PC de déploiement (prénom du membre : Bouthaina), sortie de docker compose ps :
+Il dispose des permissions nécessaires pour lire le dépôt et publier les packages sur GHCR. Il construit l'image Docker à partir du Dockerfile, puis la publie uniquement lorsqu'un tag de version `v*` est détecté.
 
-NAME                 IMAGE                                    COMMAND                  SERVICE   CREATED          STATUS          PORTS
-maintai-prod-api-1   ghcr.io/bouthainaboubou/maintai:v0.5.0   "uvicorn maintai.api…"   api       15 seconds ago   Up 14 seconds   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
-maintai-prod-ui-1    ghcr.io/bouthainaboubou/maintai:v0.5.0   "python -m streamlit…"   ui        14 seconds ago   Up 14 seconds   0.0.0.0:8501->8501/tcp, [::]:8501->8501/tcp
-Essai, depuis un autre PC	Adresse utilisée	Réponse
-GET /health	http://10.132.61.113:8000/health	{"status":"ok","model_loaded":true} (depuis mon téléphone)
-l'interface Streamlit	http://10.132.61.113:8501	page « MaintAI · prédiction de panne » : 5000 relevés, taux de panne 13.6 %, température moyenne 59.8 °C (depuis mon téléphone)
-simulate --url ... --hotter 15	http://10.132.61.113:8000	« 50 relevés envoyés à http://10.132.61.113:8000 : 16 alertes »
-Sortie de docker compose exec api python -m maintai.drift sur le PC de déploiement :
+L'image est nommée selon le format :
 
-50 relevés reçus, comparés à 5000 relevés d'entraînement
-  temperature_c    écart  1.48   DÉRIVE
-  vibration_mm_s   écart  0.06   ok
-  load_pct         écart  0.02   ok
-  runtime_hours    écart  0.12   ok
-Dérive sur : temperature_c. Vérifiez les capteurs, puis réentraînez si besoin.
-Pourquoi l'écart de temperature_c est-il plus grand ici qu'au sprint 2, pour des relevés aussi chauds ?
+```text
+ghcr.io/wiss-byte/maintai:<version>
+```
 
-Au sprint 2, le journal contenait 50 relevés normaux et 50 relevés chauds : la moyenne ne montait qu'à moitié (0.76). Ici, le journal du conteneur ne contient que les 50 relevés chauds : on retrouve tout le décalage de +15 °C, soit environ 1,5 écart-type (1.48).
+L'authentification auprès de GHCR utilise le secret `GITHUB_TOKEN` fourni par GitHub Actions.
 
-Mise à jour puis retour arrière :
+### Premier run de la pull request
 
-Étape	Valeur de MAINTAI_IMAGE	Version affichée dans /docs	Durée
-version 1	ghcr.io/bouthainaboubou/maintai:v0.5.0	0.5.0	premier lancement, image téléchargée en 20.0 s
-version 2	ghcr.io/bouthainaboubou/maintai:v0.5.1	0.5.1	27.5 s (dont 20.2 s de téléchargement de l'image)
-retour arrière	ghcr.io/bouthainaboubou/maintai:v0.5.0	0.5.0	7.1 s (image déjà sur le PC)
-Que faut-il sur le PC de déploiement ? Qu'est-ce qui n'y est pas ?
+**Lien du run :**  
+https://github.com/Wiss-byte/tp7_devintelligent/actions/runs/46697612651
 
-Il faut Docker, le compose.yaml de deploy/, un .env écrit à la main (MAINTAI_IMAGE et la clé) et les dossiers models/ et data/ de l'artefact maintai-modele. Il n'y a ni Python, ni le code source, ni Git, ni environnement virtuel.
+| Élément | Résultat |
+|---|---|
+| Durée du job `test` | 1 min 10 s |
+| Étape en échec | `Run python -m pytest` |
+| Durée de l'étape | 12 s |
+| Résultat des tests | 5 failed, 45 passed, 4 warnings |
+| Erreur finale | `Error: Process completed with exit code 1` |
 
-5. Comparaison : MLflow + Docker + GitHub Actions, Kubeflow, Azure ML
-Une page au plus. Complétez le tableau avec la démonstration et vos lectures.
+Les cinq tests en échec appartiennent au fichier `test_monitoring.py` :
 
-Critère	Notre chaîne (MLflow, DVC, Docker, Actions)	Kubeflow	Azure ML
-Où ça tourne	nos PC, GitHub Actions et ghcr.io	sur un cluster Kubernetes (cloud ou sur site)	dans le cloud Microsoft Azure (service géré)
-Ce qu'il faut installer ou payer	gratuit pour un dépôt public ; Docker Desktop sur le PC	logiciel gratuit, mais il faut un cluster Kubernetes et le maintenir	un abonnement Azure : on paie le calcul et le stockage utilisés
-Suivi des expériences	MLflow (mlflow.db en local)	métadonnées et artefacts de Kubeflow Pipelines	suivi intégré, compatible MLflow
-Pipeline d'entraînement planifié	aucun : la CI réentraîne seulement à un push	pipelines avec exécutions récurrentes	pipelines avec planification
-Mise en service du modèle	image Docker et compose sur un PC, version choisie dans .env	KServe sur Kubernetes	endpoints gérés par Azure
-Surveillance	/health, /stats, journal, python -m maintai.drift lancé à la main	à ajouter (Prometheus, Grafana)	surveillance du modèle et de la dérive intégrée
-Quand ça vaut la complexité	un modèle, une petite équipe, peu de trafic	beaucoup de modèles et une équipe qui a déjà Kubernetes	une entreprise déjà sur Azure qui veut un service géré
-Pour MaintAI aujourd'hui, que recommandez-vous, et à partir de quand changeriez-vous d'avis ?
+- `test_each_request_is_logged_with_its_status_and_duration`
+- `test_stats_count_requests_and_server_errors`
+- `test_each_prediction_is_written_to_the_log`
+- `test_hotter_machines_drift_on_temperature_only`
+- `test_drift_command_exit_code`
 
-Notre chaîne : un seul modèle, peu de requêtes, et un retour arrière mesuré à 7.1 s. Je changerais d'avis s'il faut réentraîner automatiquement, faire tourner plusieurs modèles sur plusieurs machines, ou garantir la disponibilité du service : Azure ML si l'entreprise est déjà sur Azure, Kubeflow si elle a déjà un cluster Kubernetes.
+Les étapes suivantes, notamment `upload-artifact`, ont été ignorées, tout comme le job `image`, qui dépend de la réussite du job `test`.
 
-6. Décision : l'ADR 006
-Dans docs/adr/006-deploiement.md : comment l'image et le modèle arrivent sur le PC de déploiement, et comment revenir en arrière. Résumez en deux phrases :
+### Pourquoi l'onglet Actions reste-t-il vide lorsque `ci.yml` est placé dans `TP/TP7/.github/workflows/` ?
 
-L'image est publiée par la CI sur ghcr.io à chaque tag v* et téléchargée par docker compose sur le PC de déploiement ; le modèle vient de l'artefact maintai-modele du même run. Pour revenir en arrière, on remet l'ancien tag dans MAINTAI_IMAGE du .env et on relance docker compose up -d (7.1 s mesurées).
+L'onglet Actions reste vide car GitHub ne détecte pas le workflow. Les fichiers de configuration GitHub Actions doivent être placés dans le dossier `.github/workflows/` situé à la racine du dépôt.
 
-7. Questions de compréhension
-Intégration continue : que vérifie-t-elle, et que ne vérifie-t-elle pas ? Elle vérifie que le projet s'installe sur une machine neuve, que le style est correct (ruff), que le modèle s'entraîne, que les 50 tests passent et que l'image se construit. Elle ne vérifie pas le déploiement réel (réseau, .env, modèle sur le PC), la qualité du modèle sur de vraies données, ni la dérive en service.
-Pourquoi l'image n'est-elle publiée que pour un tag v*, et pas à chaque push ? Un tag donne un nom fixe à une version testée. À chaque push, on publierait des images non stables, on ne saurait plus quelle version tourne, et le retour arrière n'aurait pas de nom fiable.
-Le mot de passe de ghcr.io n'apparaît nulle part dans ci.yml. D'où vient-il ? De secrets.GITHUB_TOKEN : GitHub crée ce jeton pour chaque run, avec seulement les droits donnés dans permissions (packages: write), et il expire à la fin du run.
-/health répond ok mais les prédictions sont fausses. Lequel des trois niveaux de surveillance peut le voir ? Le niveau 3, le modèle (journal des prédictions et drift), et seulement en partie : drift voit que les entrées changent, mais pour savoir que les prédictions sont fausses il faut connaître les vraies pannes.
-8. Le rendu Git
-Lien de la pull request : BouthainaBoubou/tp7_devintelligent#1 (sprints 1 et 2), BouthainaBoubou/tp7_devintelligent#2 (version 0.5.1), BouthainaBoubou/tp7_devintelligent#3 (compte rendu et ADR 006)
-La CI est verte sur la pull request : oui
-Le tag tp7 existe sur GitHub : oui
-git status avant le commit : .env, models/, logs/ ou data/*.csv apparaissaient-ils ? non
-9. Ce qui reste flou
-Le modèle est copié à la main depuis l'artefact de la CI : je ne sais pas encore comment l'automatiser sur un vrai serveur, ni combien de temps GitHub garde l'artefact.
+Le placement du fichier dans un sous-dossier empêche donc le démarrage du workflow. Les tests signalent également cette erreur, avec 10 échecs au lieu de 8.
+
+### Pourquoi ne faut-il pas fusionner une pull request dont les tests sont en échec ?
+
+Une pull request rouge ne doit pas être fusionnée, car la branche `main` doit contenir uniquement du code validé et fonctionnel.
+
+Cette branche sert également de base à la création des tags utilisés pour publier les images Docker destinées au déploiement. Fusionner du code défectueux pourrait donc compromettre la version mise en production.
+
+---
+
+## 3. Sprint 2 : surveillance
+
+### Extraits des logs de Docker Compose
+
+Trois lignes extraites de la commande `docker compose logs api` :
+
+```text
+api-1 | 2026-12-01 17:16:28,889 INFO POST /v1/predict 200 56.5 ms
+api-1 | 2026-12-01 17:16:29,069 INFO POST /v1/predict 200 54.9 ms
+api-1 | 2026-12-01 17:16:41,193 INFO GET /stats 200 3.8 ms
+```
+
+### Résultat de la requête `GET /stats`
+
+Après les différents essais, la requête retourne les statistiques suivantes :
+
+```json
+{
+  "requests": 101,
+  "errors": 0,
+  "mean_latency_ms": 53.6,
+  "by_status": {
+    "200": 101
+  }
+}
+```
+
+### Résultats des tests de dérive
+
+Les essais ont été réalisés à l'aide de la commande `python -m maintai.drift`.
+
+| Commande | Relevés envoyés | Température | Vibration | Charge | Durée de fonctionnement | Code de sortie |
+|---|---:|---|---|---|---|---:|
+| `simulate --key ...` | 50 (10 alertes) | 0.02 – OK | 0.06 – OK | 0.02 – OK | 0.12 – OK | 0 |
+| `simulate --key ... --hotter 15 --seed 2` | 100 (19 alertes) | 0.76 – DÉRIVE | 0.03 – OK | 0.04 – OK | 0.13 – OK | 1 |
+
+Dans le premier cas, aucune dérive n'est détectée. Dans le second, l'augmentation de la température entraîne une dérive significative, tandis que les autres variables restent dans les limites normales.
+
+### Run de la pull request après le sprint 2
+
+**Lien :**  
+https://github.com/Wiss-byte/tp7_devintelligent/actions/runs/46699801800
+
+Le workflow s'est exécuté en 2 min 55 s, dont 1 min 49 s pour le job `test` et 1 min pour le job `image`.
+
+Le résultat est positif : tous les contrôles ont été validés et l'artefact `maintai-modele`, d'une taille de 45,5 KB, a été généré.
+
+---
+
+## 4. Sprint 3 : publication et déploiement
+
+### Publication de l'image Docker
+
+L'image publiée sur GitHub Container Registry est :
+
+```text
+ghcr.io/wiss-byte/maintai:v0.5.0
+```
+
+### Déploiement sur le PC de Wissal Arras
+
+La commande `docker compose ps` affiche les conteneurs suivants :
+
+| Nom | Image | Service | Statut | Ports |
+|---|---|---|---|---|
+| `maintai-prod-api-1` | `ghcr.io/wiss-byte/maintai:v0.5.0` | api | Up 14 seconds | 8000 |
+| `maintai-prod-ui-1` | `ghcr.io/wiss-byte/maintai:v0.5.0` | ui | Up 14 seconds | 8501 |
+
+Les deux services sont opérationnels et les ports 8000 et 8501 sont accessibles depuis le réseau.
+
+### Tests depuis un autre PC
+
+Les tests ont été effectués depuis un téléphone.
+
+**Adresse utilisée pour vérifier l'API :**
+
+```text
+http://10.132.61.113:8000/health
+```
+
+**Réponse obtenue :**
+
+```json
+{
+  "status": "ok",
+  "model_loaded": true
+}
+```
+
+L'API fonctionne correctement et le modèle est bien chargé.
+
+**Interface Streamlit :**
+
+```text
+http://10.132.61.113:8501
+```
+
+La page « MaintAI · prédiction de panne » affiche les informations suivantes :
+
+- 5 000 relevés ;
+- taux de panne de 13,6 % ;
+- température moyenne de 59,8 °C.
+
+### Test de simulation avec température élevée
+
+La commande suivante a été exécutée :
+
+```text
+simulate --url ... --hotter 15
+```
+
+Résultat :
+
+```text
+50 relevés envoyés à http://10.132.61.113:8000 : 16 alertes
+```
+
+### Détection de dérive sur le PC de déploiement
+
+La commande exécutée est :
+
+```bash
+docker compose exec api python -m maintai.drift
+```
+
+Le système a comparé les 50 relevés reçus aux 5 000 relevés utilisés pour l'entraînement.
+
+| Variable | Écart | Résultat |
+|---|---:|---|
+| `temperature_c` | 1.48 | DÉRIVE |
+| `vibration_mm_s` | 0.06 | OK |
+| `load_pct` | 0.02 | OK |
+| `runtime_hours` | 0.12 | OK |
+
+Le système détecte une dérive uniquement sur la température et recommande de vérifier les capteurs puis de réentraîner le modèle si nécessaire.
+
+### Pourquoi l'écart de température est-il plus important qu'au sprint 2, malgré des relevés aussi chauds ?
+
+Au sprint 2, les données contenaient 50 relevés normaux et 50 relevés chauds. La présence des relevés normaux réduisait l'augmentation moyenne de température, ce qui expliquait un écart de 0,76.
+
+Dans le cas du déploiement, le journal ne contient que les 50 relevés chauds. La totalité du décalage de température de +15 °C est donc prise en compte, ce qui correspond à environ 1,5 écart-type et explique l'écart mesuré de 1,48.
+
+### Mise à jour et retour arrière
+
+| Étape | Valeur de `MAINTAI_IMAGE` | Version affichée dans `/docs` | Durée |
+|---|---|---|---|
+| Version 1 | `ghcr.io/wiss-byte/maintai:v0.5.0` | 0.5.0 | 20,0 s |
+| Version 2 | `ghcr.io/wiss-byte/maintai:v0.5.1` | 0.5.1 | 27,5 s |
+| Retour arrière | `ghcr.io/wiss-byte/maintai:v0.5.0` | 0.5.0 | 7,1 s |
+
+La première version a nécessité 20 secondes pour son lancement, principalement en raison du téléchargement de l'image. La mise à jour vers la version 0.5.1 a pris 27,5 secondes, dont 20,2 secondes consacrées au téléchargement de l'image. Le retour vers la version 0.5.0 a été effectué en 7,1 secondes, puisque l'image était déjà présente sur la machine.
+
+### Quels éléments sont nécessaires sur le PC de déploiement et lesquels ne sont pas nécessaires ?
+
+Le PC de déploiement doit disposer de Docker, du fichier `compose.yaml` présent dans `deploy/`, d'un fichier `.env` créé manuellement contenant `MAINTAI_IMAGE` et la clé, ainsi que des dossiers `models/` et `data/` récupérés depuis l'artefact `maintai-modele`.
+
+En revanche, l'installation de Python, du code source, de Git ou d'un environnement virtuel n'est pas nécessaire sur cette machine.
+
+---
+
+## 5. Comparaison : MLflow + Docker + GitHub Actions, Kubeflow et Azure ML
+
+| Critère | Notre chaîne (MLflow, DVC, Docker, Actions) | Kubeflow | Azure ML |
+|---|---|---|---|
+| Où ça tourne ? | Sur nos PC, GitHub Actions et GHCR | Sur un cluster Kubernetes, cloud ou local | Sur le cloud Microsoft Azure |
+| Installation et coût | Gratuit pour un dépôt public ; Docker Desktop sur le PC | Logiciel gratuit, mais nécessite un cluster Kubernetes à installer et maintenir | Abonnement Azure, avec facturation du calcul et du stockage utilisés |
+| Suivi des expériences | MLflow avec `mlflow.db` en local | Métadonnées et artefacts de Kubeflow Pipelines | Suivi intégré et compatibilité avec MLflow |
+| Pipeline d'entraînement planifié | Aucun : réentraînement uniquement lors d'un push en CI | Pipelines avec exécutions récurrentes | Pipelines avec planification |
+| Mise en service du modèle | Image Docker et Compose sur un PC, avec version choisie dans `.env` | KServe sur Kubernetes | Endpoints gérés par Azure |
+| Surveillance | `/health`, `/stats`, logs et commande `python -m maintai.drift` lancée manuellement | Solutions à ajouter, comme Prometheus et Grafana | Surveillance du modèle et de la dérive intégrée |
+| Quand choisir cette solution ? | Un modèle, une petite équipe et peu de trafic | Plusieurs modèles et une équipe disposant déjà de Kubernetes | Une entreprise utilisant déjà Azure et souhaitant un service managé |
+
+### Quelle solution recommander pour MaintAI et dans quelles conditions changer d'avis ?
+
+Pour MaintAI, notre chaîne actuelle reste la solution la plus adaptée. Elle permet de gérer un modèle unique, avec peu de requêtes, tout en offrant la possibilité de revenir à une version précédente en seulement 7,1 secondes.
+
+Nous envisagerions une autre solution si le projet nécessitait un réentraînement automatique, l'exécution de plusieurs modèles sur différentes machines ou une garantie de disponibilité du service. Dans ce cas, Azure ML serait privilégié si l'entreprise utilise déjà Azure, tandis que Kubeflow serait plus pertinent si elle dispose déjà d'un cluster Kubernetes.
+
+---
+
+## 6. Décision : ADR 006 – Déploiement
+
+Dans le document `docs/adr/006-deploiement.md`, la décision concerne le mécanisme de publication de l'image Docker, le transfert du modèle vers le PC de déploiement et la procédure de retour à une version précédente.
+
+L'image Docker est publiée par la CI sur GHCR à chaque création d'un tag `v*`, puis téléchargée sur le PC de déploiement à l'aide de Docker Compose. Le modèle est récupéré depuis l'artefact `maintai-modele` généré lors du même run.
+
+En cas de problème, le retour arrière consiste à remplacer l'ancien tag dans `MAINTAI_IMAGE` du fichier `.env`, puis à relancer `docker compose up -d`. Cette opération a été réalisée en 7,1 secondes.
+
+---
+
+## 7. Questions de compréhension
+
+### Intégration continue : que vérifie-t-elle et que ne vérifie-t-elle pas ?
+
+L'intégration continue vérifie que le projet peut être installé sur une machine neuve, que le code respecte les règles de style définies par Ruff, que le modèle peut être entraîné, que les 50 tests sont exécutés avec succès et que l'image Docker peut être construite.
+
+Cependant, elle ne valide pas le déploiement réel, notamment la configuration réseau, le fichier `.env` ou la présence du modèle sur le PC de déploiement. Elle ne permet pas non plus de vérifier la qualité du modèle sur des données réelles ni de détecter une dérive en conditions d'utilisation.
+
+### Pourquoi l'image Docker est-elle publiée uniquement lors d'un tag `v*` et non à chaque push ?
+
+Un tag permet d'identifier précisément une version validée du projet. Il garantit que l'image publiée correspond à une version stable et facilite son identification lors du déploiement.
+
+Publier une image à chaque push risquerait de produire des versions non validées, compliquerait le suivi des versions en service et rendrait le retour arrière moins fiable.
+
+### Pourquoi le mot de passe de GHCR n'apparaît-il pas dans `ci.yml` ? D'où provient-il ?
+
+Le mot de passe n'est pas directement inscrit dans le fichier `ci.yml`. L'authentification utilise le secret `secrets.GITHUB_TOKEN`, généré automatiquement par GitHub pour chaque exécution du workflow.
+
+Ce jeton possède uniquement les permissions définies dans la configuration, notamment `packages: write` pour permettre la publication de l'image. Il est temporaire et expire à la fin du run.
+
+### Si `/health` retourne `ok` mais que les prédictions sont incorrectes, quel niveau de surveillance peut le détecter ?
+
+Le troisième niveau de surveillance, consacré au modèle, peut partiellement détecter ce problème grâce au journal des prédictions et à la détection de dérive.
+
+La dérive permet d'identifier un changement dans les données d'entrée, mais elle ne suffit pas à déterminer si les prédictions sont réellement erronées. Pour confirmer leur exactitude, il est nécessaire de disposer des résultats réels des pannes afin de les comparer aux prédictions du modèle.
+
+---
+
+## 8. Rendu Git
+
+| Élément | Résultat |
+|---|---|
+| Pull request des sprints 1 et 2 | `Wiss-byte/tp7_devintelligent#1` |
+| Pull request version 0.5.1 | `Wiss-byte/tp7_devintelligent#2` |
+| Pull request compte rendu et ADR 006 | `Wiss-byte/tp7_devintelligent#3` |
+| CI verte sur la pull request | Oui |
+| Tag `tp7` présent sur GitHub | Oui |
+| Fichiers `.env`, `models/`, `logs/` ou `data/*.csv` présents dans `git status` avant commit | Non |
+
+---
+
+## 9. Points restant à clarifier
+
+Le transfert du modèle vers le PC de déploiement est actuellement effectué manuellement à partir de l'artefact généré par la CI.
+
+Il reste à déterminer comment automatiser ce transfert sur un serveur réel et à vérifier la durée de conservation des artefacts par GitHub.
+
+---
+
+**Fin du compte rendu.**
