@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68","wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "maintai"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["pandas>=2","numpy>=1.26","scikit-learn==1.8.0","lightgbm==4.7.0","catboost==1.2.10","joblib","pydantic>=2.6","fastapi","uvicorn","streamlit>=1.45","httpx","pytest"]
+
+[project.scripts]
+maintai-predict = "maintai:cli"
+maintai-train = "maintai.train:train"
+
+[tool.setuptools]
+packages = ["maintai"]

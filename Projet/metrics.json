@@ -1,0 +1,29 @@
+{
+  "seuil": 0.21000000000000002,
+  "test": 2000,
+  "diagnostic": {
+    "HDF": 21,
+    "OSF": 16,
+    "PWF": 16,
+    "TWF": 8,
+    "RNF": 4
+  },
+  "modele": {
+    "rappel": 0.8529411764705882,
+    "precision": 0.8405797101449275,
+    "F1_macro": 0.9593073593073594,
+    "MAE_proxy": 0.4935286395652366,
+    "R2_proxy": 0.9998963419321192,
+    "pannes_manquees": 10,
+    "fausses_alertes": 11
+  },
+  "reference": {
+    "rappel": 0.5882352941176471,
+    "precision": 0.20202020202020202,
+    "F1_macro": 1.0,
+    "MAE_proxy": 0.0,
+    "R2_proxy": 1.0,
+    "pannes_manquees": 28,
+    "fausses_alertes": 158
+  }
+}
