@@ -141,7 +141,7 @@ Les codes HTTP obtenus (dans `/docs` ou avec `httpx`) :
 
 Une capture de l'onglet « Assistant » de Streamlit avec une réponse et ses sources : `docs/assistant.png`.
 
-![Onglet Assistant avec une réponse et ses sources](docs/assistant.png)
+![Onglet Assistant avec une réponse et ses sources](assistant.png)
 
 ## 4. Sprint 3 : les attaques, mesurées
 
