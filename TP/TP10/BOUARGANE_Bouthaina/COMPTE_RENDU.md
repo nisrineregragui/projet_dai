@@ -1,6 +1,6 @@
 # Compte rendu · TP10 : MaintAI 1.0, mesuré, expliqué, documenté
 
-**Groupe :** G2  ·  **Membres :** Bouthaina Bouargane  ·  **Date :** 22/12/2026
+**Groupe :** G2  ·  **Membres :** Bouthaina Bouargane  ·  **Date :** 22/12/2026 .**Heure:18:08
 
 > Remplissez chaque partie dans ce fichier, puis rendez-le avec la pull request du TP10.
 > Collez les sorties du terminal entre les lignes ``` (trois accents graves).
@@ -240,7 +240,7 @@ La fiche `docs/model_card.md` est remplie (`tests/test_model_card.py` passe) : o
 
 Le tag `v1.0.0` et l'image publiée sur `ghcr.io` (lien) :
 
-…
+Pas de tag `v1.0.0` ni d'image publiée sur `ghcr.io` : le TP10 est rendu dans le dépôt de classe `projet_dai`, sans pull request, comme les TP précédents. La version 1.0.0 est dans `maintai/__init__.py` (`uv pip install -e .` → `maintai==1.0.0`).
 
 ## 5. Décision : l'ADR 009 « le seuil par le coût »
 
@@ -266,7 +266,7 @@ Le code est correct, mais le modèle appris a changé : les tests unitaires vér
 
 Branche, commits, lien de la pull request, état de la CI (verte ?), tag :
 
-…
+Dépôt de classe : https://github.com/nisrineregragui/projet_dai, branche `master`, dossier `TP/TP10/BOUARGANE_Bouthaina`. Commit `72da44f` « TP10 : Bouthaina Bouargane » (5 fichiers : `COMPTE_RENDU.md`, `000-modele.md`, `evaluation.py`, `explain.py`, `test_comportement.py`), poussé avec `git push` (18326c4..72da44f). Pas de pull request ni de tag. Tests en local avant le rendu : `133 passed`, et `ruff check maintai tests` : All checks passed!
 
 ## 8. Ce qui reste flou
 
