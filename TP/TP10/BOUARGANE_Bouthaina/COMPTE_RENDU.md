@@ -1,6 +1,6 @@
 # Compte rendu · TP10 : MaintAI 1.0, mesuré, expliqué, documenté
 
-**Groupe :** G2  ·  **Membres :** Bouthaina Bouargane  ·  **Date :** 22/12/2026 .**Heure:18:08
+**Groupe :** G2  ·  **Membres :** Bouthaina Bouargane  ·  **Date :** 22/12/2026  ·  **Heure :** 18:08
 
 > Remplissez chaque partie dans ce fichier, puis rendez-le avec la pull request du TP10.
 > Collez les sorties du terminal entre les lignes ``` (trois accents graves).
