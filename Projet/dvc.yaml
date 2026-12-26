@@ -1,0 +1,15 @@
+stages:
+  train:
+    cmd: python -m maintai.train
+    deps:
+      - data/ai4i2020.csv
+      - maintai/__init__.py
+      - maintai/train.py
+      - maintai/evaluation.py
+      - pyproject.toml
+    outs:
+      - models.joblib:
+          cache: false
+    metrics:
+      - metrics.json:
+          cache: false

@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "maintai"
-version = "0.1.0"
+version = "1.0.0"
 requires-python = ">=3.11"
-dependencies = ["pandas>=2","numpy>=1.26","scikit-learn==1.8.0","lightgbm==4.7.0","catboost==1.2.10","joblib","pydantic>=2.6","fastapi","uvicorn","streamlit>=1.45","httpx","pytest"]
+dependencies = ["pandas==3.1.2","numpy==2.5.5","scikit-learn==1.8.0","lightgbm==4.7.0","catboost==1.2.10","joblib==1.6.0","pydantic==2.14.4","fastapi==0.168.0","uvicorn==0.56.0","httpx==0.29.0","pytest==9.2.0"]
 
 [project.scripts]
 maintai-predict = "maintai:cli"

@@ -1,57 +1,68 @@
-# MaintAI — maintenance prédictive CNC
+# MaintAI · Atelier CNC
 
-Prototype local. Aucune commande machine. Les scores nécessitent une validation humaine et une évaluation sur site avant toute utilisation opérationnelle.
+Application pédagogique de maintenance prédictive. Un serveur FastAPI fournit la page HTML/CSS/JavaScript et les prédictions. Le premier lancement utilise les modèles inclus. Aucune inscription ni clé de service externe requise.
 
-## Démarrage Windows
+## Démarrer sur Windows
 
-Extraire le ZIP puis double-cliquer sur Demarrer.cmd. Python 3.11+ requis (testé sous 3.13). La première installation télécharge les bibliothèques dans .venv. Le simulateur fonctionne sans serveur API. Les curseurs recalculent le diagnostic. L’onglet Historique accepte le CSV UCI ou un CSV avec en-tête type,air,process,rpm,torque,wear (L/M/H, K, K, tr/min, Nm, minutes). Utiliser des nombres décimaux avec point.
+1. Extraire l’archive puis ouvrir **Projet**. Dans la copie de travail nommée maintai, rester dans le dossier contenant Demarrer.cmd. Installer Python 3.13 64 bits si nécessaire.
+2. Double-cliquer sur **Demarrer.cmd**. La première installation télécharge les dépendances dans .venv. Garder la console ouverte. La page [Atelier](http://127.0.0.1:8090) s’ouvre automatiquement avec le rôle responsable.
+3. Choisir « Cycle courant » puis « Alerte thermique ». Vérifier le résultat et consulter les contributions. Utiliser Ctrl+C pour arrêter le serveur.
+4. Si la page demande une clé après déconnexion, ouvrir le fichier local .env et utiliser la valeur de MAINTAI_API_KEY pour l’opérateur ou MAINTAI_ADMIN_KEY pour le responsable. Garder ces valeurs privées. Seul le responsable voit la supervision. En cas de conflit de port, changer MAINTAI_PORT dans .env.
 
-## Installation manuelle et commandes
+## Installation manuelle
 
-Depuis la racine du projet, dans PowerShell, en environnement virtuel activé
+Depuis le dossier qui contient pyproject.toml, avec Python 3.13 et un environnement virtuel activé, exécuter les commandes suivantes. Le mode éditable permet de modifier le code. Le wheel fourni installe uniquement la bibliothèque et les commandes. Garder les fichiers du projet pour les modèles, les données et l’interface.
 
 ```powershell
 python -m pip install -e .
-maintai-predict exemple.json
-maintai-predict data/ai4i2020.csv > predictions.json
 python -m pytest -q
-python -m streamlit run ui/app.py --server.address 127.0.0.1
+maintai-predict exemple.json
+python start.py
 ```
 
-Pour réentraîner, arrêter les services puis lancer maintai-train. Cette commande remplace models.joblib et metrics.json. Relancer les services. Charger uniquement des fichiers joblib de confiance.
+Pour le CSV, utiliser les colonnes AI4I originales ou type,air,process,rpm,torque,wear avec un point décimal. L’onglet Historique traite le fichier en mémoire. Le mode CLI accepte aussi maintai-predict data/ai4i2020.csv. L’API [OpenAPI](http://127.0.0.1:8090/docs) permet de tester /v1/predict avec Authorize et la clé opérateur. Le client envoie X-API-Key. Aucun capteur physique n’est connecté.
 
-## API optionnelle
+## Assistant local
 
-Dans un terminal PowerShell avec le même environnement activé
+Le mode par défaut utilise des règles et un index TF-IDF. Cocher Ollama pour l’extraction JSON et le RAG hybride. Le service local doit être ouvert sur le port 11434. Avec ollama list, vérifier la présence de qwen2.5:1.5b et qwen3-embedding:0.6b. Si nécessaire, installer les modèles avec ollama pull suivi du nom. Sur le PC de développement, les deux modèles sont déjà présents. Exemple de saisie dans l’assistant : « Gamme L, air 302,1 K, procédé 309,8 K, vitesse 1250 tr/min, couple 64 Nm, usure 213 min. » Relire le formulaire avant analyse.
 
 ```powershell
-$env:MAINTAI_API_KEY = python -c "import secrets; print(secrets.token_urlsafe(32))"
-Start-Process -FilePath python -ArgumentList '-m uvicorn maintai.api:app --host 127.0.0.1' -WindowStyle Hidden -PassThru -OutVariable serveur
-python -m streamlit run ui/app.py --server.address 127.0.0.1
+python -m ops.retrieval
+python -m ops.retrieval --ai
 ```
 
-Choisir API locale dans le simulateur. Pour arrêter, utiliser Ctrl+C pour Streamlit puis Stop-Process -Id $serveur.Id pour le serveur. Documentation interactive sur http://127.0.0.1:8000/docs. Pour envoyer un cycle depuis le même terminal tant que le serveur fonctionne
+## Expériences et données
+
+Le premier entraînement a déjà été fait. Pour consulter l’historique local existant, utiliser mlflow ui --backend-store-uri sqlite:///mlflow.db depuis ce dossier avec le Python qui contient MLflow. Les historiques individuels sont exclus du ZIP. Pour recréer une expérience, arrêter le serveur puis lancer **Suivi.cmd**. Ce script remplace le modèle et les métriques, actualise dvc.lock, enregistre les artefacts dans MLflow et ouvre le service sur http://127.0.0.1:5000. Relancer ensuite le serveur de diagnostic. Si MLflow et DVC ne sont pas déjà disponibles, installer les outils dans un environnement séparé.
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/predict -Headers @{'X-API-Key'=$env:MAINTAI_API_KEY} -ContentType application/json -InFile exemple.json
+python -m venv .ops
+.\.ops\Scripts\python.exe -m pip install -r requirements-ops.txt
+.\Suivi.cmd
 ```
 
-## Évaluation et limites
+Les entrées et sorties sont suivies par DVC en mode no_scm avec stockage des petits fichiers dans Git. Utiliser dvc status pour vérifier les empreintes et git log -- data/ai4i2020.csv dvc.lock pour comparer les versions. Pour réentraîner sans suivi, lancer python -m maintai.train. En cas de réentraînement, revoir la fiche modèle si les résultats changent.
 
-Données synthétiques originales, Stephan Matzka, AI4I 2020 Predictive Maintenance Dataset, UCI Machine Learning Repository, https://doi.org/10.24432/C5HS5C — licence CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+## Docker et livraison
 
-Partition aléatoire stratifiée 80/20, graine 42. Identifiants et étiquettes exclus des entrées. Variables dérivées de puissance, charge et écart thermique. Les voisins de séquence peuvent être corrélés. Ce test ne démontre aucune anticipation temporelle sur une machine nouvelle.
+Démarrer Docker Desktop en mode conteneurs Linux. Arrêter le lancement Windows avant d’utiliser le même port. Initialiser deux clés avec python start.py --init ou copier .env.example vers .env et remplir les deux clés avec des secrets aléatoires distincts. Aucun secret n’est fourni dans l’archive.
 
-| Indicateur | Modèle | Règles | Objectif |
-|---|---:|---:|---:|
-| Rappel | 85,29 % | 58,82 % | ≥ 90 % |
-| Précision | 84,06 % | 20,20 % | ≥ 80 % |
-| F1 macro | 0,959 | 1,000 | ≥ 0,82 |
-| MAE théorique | 0,494 min | 0 | ≤ 8 min |
-| R² théorique | 0,9999 | 1 | ≥ 0,88 |
+```powershell
+docker compose config --quiet
+docker compose up --build -d --wait
+docker compose ps
+```
 
-- Random Forest, seuil 0,21 choisi sur 20 % de la partie apprentissage sous contrainte de précision, puis réentraînement sur les 8 000 lignes. 10 pannes manquées sur 68 et 11 fausses alertes. Objectif global non atteint. Référence usure > 200 ou couple > 60.
-- LightGBM évalué indépendamment sur 65 lignes à mode unique, hors cas simultanés. Seuls 4 exemples RNF au test. Sur tout le CSV, 18 des 19 RNF ont Machine failure à zéro. Le diagnostic affiché uniquement en cas d’alerte peut donc manquer ces cas. Les règles du fichier train.py font mieux sur cette partition.
-- CatBoost apprend max(240 − usure, 0), également calculé directement comme référence. La cible dérive de l’entrée. Ces métriques ne valident aucune durée réelle avant panne. Il faudrait des trajectoires par outil et des dates de défaillance observées.
-- Les cycles sont saisis, importés ou transmis par POST. Aucun capteur industriel physique n’a été connecté. Les données restent locales.
+Ouvrir http://127.0.0.1:8090 et saisir la clé. Pour arrêter, utiliser docker compose down. L’application fonctionne sans Ollama. Pour un service IA conteneurisé, régler OLLAMA_URL=http://ollama:11434 dans .env, lancer docker compose --profile ia up -d puis docker compose exec ollama ollama pull suivi du nom de chaque modèle. Ce profil consomme du stockage supplémentaire.
 
+La racine du ZIP reproduit la structure GitHub, avec Projet et .github/workflows/maintai.yml. Le workflow vérifie les tests, le wheel et la santé du conteneur lors d’une pull request ou d’un push sur master/main. Après validation sur la branche principale, le tag v1.0 déclenche la publication de l’image GHCR. Vérifier les autorisations Packages et Actions du dépôt. Le déploiement SSH est désactivé par défaut. Pour l’activer, préparer sur le serveur /opt/maintai avec docker-compose.yml et .env, l’accès en lecture à GHCR et un proxy HTTPS vers le port local 8090. Renseigner les secrets d’environnement production MAINTAI_TARGET (compte@hôte), MAINTAI_SSH_KEY, MAINTAI_KNOWN_HOSTS et la variable MAINTAI_DEPLOY=true. Vérifier l’URL et transmettre la clé de démonstration séparément. Ne pas exposer directement le port à Internet.
+
+## Dossier de soutenance
+
+- [Étude originale](etude_de_conception_projet.md) · conception initiale avant remplacement du client graphique
+- [Rapport, architecture et neuf décisions](docs/RAPPORT.md)
+- [Fiche modèle et limites](docs/MODEL_CARD.md)
+- [Démo chronométrée](docs/DEMO.md)
+- [Résultats détaillés](metrics.json)
+
+Données synthétiques de Stephan Matzka, [AI4I 2020, UCI](https://doi.org/10.24432/C5HS5C), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le rappel de 83,82 % reste sous le seuil demandé. Le temps affiché estime une marge théorique d’usure. Ne jamais commander une machine à partir de cette démonstration.

@@ -1,3 +1,6 @@
+from hashlib import sha256
+from pathlib import Path
+from maintai.evaluation import select_threshold
 import json
 import joblib
 import numpy as np
@@ -23,9 +26,8 @@ def train():
     def forest(ids):
         return RandomForestClassifier(n_estimators=180,random_state=42,n_jobs=2).fit(x.loc[ids],y[ids])
     scores = forest(u).predict_proba(x.loc[v])[:,1]
-    candidates = [t for t in np.arange(.05,.96,.01)
-                  if precision_score(y[v],scores>=t,zero_division=0)>=.8]
-    limit = float(min(candidates,default=.5))
+    best,options = select_threshold(y[v],scores)
+    limit = best['threshold']
     detector = forest(a)
     i,j = [ids[counts[ids]==1] for ids in (a,b)]
     diag = LGBMClassifier(n_estimators=80,num_leaves=9,min_child_samples=4,
@@ -49,7 +51,12 @@ def train():
                        np.where(x.wear[b]>=240,0,reg.predict(x.loc[b]).clip(0,240))),
         reference=metrics((x.wear[b]>200)|(x.torque[b]>60),rules,life[b]))
     joblib.dump((detector,diag,reg,limit),'models.joblib',compress=3)
-    print(json.dumps(report,indent=2))
+    report.update(validation=best, sweep=options,
+                  data_sha256=sha256(DATA.read_bytes()).hexdigest(),
+                  model_sha256=sha256(Path('models.joblib').read_bytes()).hexdigest(),
+                  mean=x.loc[a].mean().to_dict(), std=x.loc[a].std().to_dict(),
+                  failures_in_test=int(y[b].sum()))
+    print(best,report['modele'])
     with open('metrics.json','w') as file:
         json.dump(report,file,indent=2)
 

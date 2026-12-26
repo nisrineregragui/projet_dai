@@ -1,0 +1,9 @@
+{
+ "HDF": "HDF désigne une mauvaise dissipation thermique. La surchauffe et le refroidissement sont associés à l’écart entre température du procédé et température de l’air, ainsi qu’à la rotation. Un diagnostic reste à confirmer.",
+ "OSF": "OSF désigne une surcharge mécanique. Le produit du couple par l’usure de l’outil est comparé à une référence qui dépend de la gamme L, M ou H.",
+ "PWF": "PWF désigne une anomalie de puissance. La puissance en watts se calcule à partir du couple en Nm et de la vitesse de rotation en tr/min. Elle peut être trop faible ou trop élevée.",
+ "TWF": "TWF désigne une défaillance liée à l’usure de l’outil. Les minutes d’utilisation sont un indice et ne déterminent pas à elles seules la date de casse.",
+ "RNF": "RNF désigne une panne aléatoire. Les capteurs disponibles ne permettent pas de prédire de manière fiable un défaut imprévisible.",
+ "RUL": "La durée restante RUL affichée estime le temps avant le seuil théorique de 240 minutes d’usure. Elle ne mesure pas le temps réel avant une panne.",
+ "SCORE": "Le score est la moyenne des estimations des arbres du modèle. Une alerte apparaît lorsque le score atteint le seuil choisi sur validation. Une absence d’alerte ne garantit pas l’absence de panne."
+}

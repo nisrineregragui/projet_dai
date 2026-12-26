@@ -1,0 +1,63 @@
+name: MaintAI
+on:
+  push:
+    branches: [master, main]
+    tags: ['v1.0', 'v*.*.*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Projet
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -e . build
+      - run: python -m pytest -q && python -m build --wheel
+      - run: |
+          python start.py --init
+          docker compose up --build --wait --wait-timeout 120
+          curl --fail http://127.0.0.1:8090/health
+          docker compose down
+  publish:
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/maintai:$GITHUB_REF_NAME"
+          docker build -t "$image" Projet
+          docker push "$image"
+  deploy:
+    needs: publish
+    if: vars.MAINTAI_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Mise à jour du serveur configuré
+        env:
+          TARGET: ${{ secrets.MAINTAI_TARGET }}
+          SSH_KEY: ${{ secrets.MAINTAI_SSH_KEY }}
+          KNOWN: ${{ secrets.MAINTAI_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || exit 1
+          ssh -o BatchMode=yes "$TARGET" "cd /opt/maintai && export MAINTAI_IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/maintai:$GITHUB_REF_NAME && docker compose pull atelier && docker compose up -d --no-build --wait atelier"

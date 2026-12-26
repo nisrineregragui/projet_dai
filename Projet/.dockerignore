@@ -1,0 +1,13 @@
+**
+!maintai/
+!maintai/*.py
+!web/
+!web/*
+!data/
+!data/ai4i2020.csv
+!docs/
+!docs/fiches.json
+!pyproject.toml
+!models.joblib
+!metrics.json
+**/__pycache__

@@ -1,0 +1,25 @@
+services:
+  atelier:
+    build: .
+    image: ${MAINTAI_IMAGE:-maintai:local}
+    ports:
+      - "127.0.0.1:${MAINTAI_PORT:-8090}:8090"
+    environment:
+      MAINTAI_API_KEY: ${MAINTAI_API_KEY:?Configurer la cle operateur}
+      MAINTAI_ADMIN_KEY: ${MAINTAI_ADMIN_KEY:?Configurer la cle responsable}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:1.5b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+  ollama:
+    profiles: [ia]
+    image: ollama/ollama:latest
+    volumes:
+      - modeles:/root/.ollama
+volumes:
+  modeles: {}

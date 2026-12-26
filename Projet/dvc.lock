@@ -1,0 +1,34 @@
+schema: '2.0'
+stages:
+  train:
+    cmd: python -m maintai.train
+    deps:
+    - path: data/ai4i2020.csv
+      hash: md5
+      md5: f0adaa9c5e25366c6df1cc2684479871
+      size: 522048
+    - path: maintai/__init__.py
+      hash: md5
+      md5: adb6c13162f8a2ba3728af80ba7e9444
+      size: 2065
+    - path: maintai/evaluation.py
+      hash: md5
+      md5: ef586e167e3747193599239140840b3b
+      size: 723
+    - path: maintai/train.py
+      hash: md5
+      md5: 3b49af0aaf1fcc18e71dd2d32eadd18e
+      size: 3290
+    - path: pyproject.toml
+      hash: md5
+      md5: a3179dcdc2696e90496c455fd7ed4fe2
+      size: 509
+    outs:
+    - path: metrics.json
+      hash: md5
+      md5: c63b93403a4069760a3811d47c03343a
+      size: 13700
+    - path: models.joblib
+      hash: md5
+      md5: 427bc3fe3f13e1b3c8e08f53b9d53f13
+      size: 725077

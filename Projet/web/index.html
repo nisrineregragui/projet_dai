@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MaintAI • Atelier CNC</title><link rel="stylesheet" href="/web/style.css"><script defer src="/web/app.js"></script></head>
+<body><header><div class="wrap bar"><strong><svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true"><path d="M1 26L10 5l8 19L26 5l9 21h-7l-2-6-5 11h-6L10 20l-2 6Z" fill="#56dfcb"/></svg>MaintAI</strong><span>Atelier CNC</span><button id="logout">Connexion</button></div></header>
+<nav><div class="wrap" id="tabs"></div></nav>
+<main class="wrap"><div id="notice" role="alert" hidden></div>
+<section><div class="title"><div><small>01 / DIAGNOSTIC</small><h1>Analyse d’un cycle</h1></div><label>Exemple <select id="preset"><option>Alerte thermique</option><option>Cycle courant</option><option>Usure avancée</option></select></label></div>
+<div class="grid"><form id="cycle" class="card"><h2>Relevé des capteurs</h2><div id="fields" class="fields"></div><button class="primary">Analyser le cycle →</button><p>Tu peux aussi saisir un relevé en langage naturel dans l’assistant.</p></form>
+<div class="card" aria-live="polite"><div class="line"><h2>Résultat du modèle</h2><b id="status"></b></div>
+<div class="reading"><div class="dial" id="dial"><strong id="score">—</strong></div><div><small>SCORE DE PANNE</small><h2 id="mode">En attente</h2><span id="threshold"></span></div></div>
+<div class="split"><div>Marge avant 240 min<strong id="margin">—</strong></div><div>Estimation CatBoost<strong id="life">—</strong></div></div>
+<p>Ces durées concernent le seuil d’usure. La date de panne réelle reste inconnue.</p></div></div>
+<div class="card"><div class="line"><h2>Pourquoi ce score ?</h2><span id="base"></span></div><div id="bars"></div><p>Variation moyenne du score le long des chemins des arbres, en points de pourcentage. Ces contributions ne prouvent pas une cause physique.</p></div></section>
+<section hidden><small>02 / DONNÉES</small><h1>Historique des cycles</h1><div class="card"><h2>Importer un CSV</h2><p>Format AI4I ou type,air,process,rpm,torque,wear · 10 000 cycles et 2 Mo maximum. L’ordre du fichier est conservé.</p>
+<input type="file" accept=".csv" id="file"><button id="sample">Charger la démo AI4I</button><p id="summary"></p>
+<div id="csvView" hidden><div class="line"><label><input type="checkbox" id="only"> Alertes uniquement</label><button id="export">Exporter le CSV</button></div>
+<svg id="chart" viewBox="0 0 960 100" width="100%" aria-label="Scores par cycle"></svg><div class="scroll" id="table"></div>
+<button id="prev">← Précédent</button> <span id="page"></span> <button id="next">Suivant →</button></div></div></section>
+<section hidden><small>03 / DOCUMENTATION</small><h1>Assistant d’atelier</h1><div class="grid"><div class="card"><h2>Question ou relevé</h2>
+<textarea maxlength="500" id="question">Que signifie une panne HDF ?</textarea>
+<label><input type="checkbox" id="ai"> Utiliser Ollama et les embeddings locaux</label><p>Sans Ollama, la recherche utilise les mots des fiches et la saisie utilise des règles.</p>
+<button id="ask" class="primary">Chercher une réponse</button> <button id="parse">Extraire les mesures</button><p></p><button id="demo">Insérer un exemple de relevé</button></div>
+<div class="card"><h2>Réponse vérifiable</h2><div id="answer" aria-live="polite">Pose une question sur un code de panne, la durée restante ou le score.</div><button id="transfer" hidden>Vérifier dans le formulaire →</button></div></div><div class="card"><h2>Fiches pédagogiques du projet</h2><div id="docs"></div></div></section>
+<section hidden><small>04 / VALIDATION</small><h1>Évaluation des modèles</h1><div class="card"><h2>Test indépendant de l’entraînement · 2 000 lignes</h2><div class="scroll" id="metrics"></div><p id="details"></p></div><div class="card"><h2>Coût des erreurs sur validation</h2><p>Une panne manquée vaut ici 10 unités et une fausse alerte 1. Déplace le curseur pour simuler un autre seuil sans changer le modèle.</p><input type="range" id="slider" min="0"><h3 id="cost"></h3><button id="reset">Revenir au seuil retenu</button></div></section>
+<section hidden><small>05 / EXPLOITATION</small><h1>Supervision</h1><div class="card"><button id="refresh">Actualiser</button><h2 id="lat"></h2><p>Latence au 95ᵉ percentile des 200 dernières requêtes API. Les statistiques sont réinitialisées au redémarrage.</p><div id="drift"></div></div></section>
+<footer>Prototype pédagogique · Validation humaine indispensable · Aucun arrêt automatique · <a href="/docs">API</a></footer></main>
+<dialog id="login"><form id="auth"><h2>Accès à MaintAI</h2><p>Saisis ta clé opérateur ou responsable du fichier .env.</p><input type="password" required id="password" aria-label="Clé API"><button class="primary">Ouvrir l’atelier</button><p id="error"></p></form></dialog>
+</body></html>
