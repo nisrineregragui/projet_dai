@@ -1,0 +1,130 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=23mm,top=21mm,bottom=24mm]{geometry}
+\usepackage{xcolor,tabularx,graphicx}
+\definecolor{ink}{HTML}{142F45}
+\definecolor{sea}{HTML}{006F64}
+\definecolor{fog}{HTML}{EAF5F3}
+\definecolor{rust}{HTML}{A24419}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.36}
+\pagestyle{empty}
+\raggedright
+\newcommand{\headpage}[2]{\clearpage
+{\color{sea}\small\bfseries MAINTAI \quad / \quad ATELIER CNC\hfill #1 \quad / \quad 06}\par
+{\color{sea}\rule{\linewidth}{1pt}}\par
+\vspace{3mm}{\LARGE\bfseries #2\par}\vspace{3mm}}
+\newcommand{\sub}[1]{\par\vspace{2mm}{\color{sea}\large\bfseries #1\par}}
+\newcommand{\note}[1]{\par\begingroup\setlength{\fboxsep}{10pt}
+\colorbox{fog}{\parbox{\dimexpr\linewidth-20pt\relax}{\raggedright #1}}\par\endgroup}
+\begin{document}
+\color{ink}
+{\small\bfseries\color{sea} APPLICATIONS INTELLIGENTES \hfill RAPPORT DE PROJET}\par
+{\color{sea}\rule{\linewidth}{1.2pt}}\par
+\vspace{18mm}
+{\fontsize{44}{48}\selectfont\bfseries MaintAI\par}
+\vspace{3mm}
+{\LARGE Détection des pannes et maintenance\\[3pt] prédictive en atelier CNC\par}
+\vspace{7mm}
+{\large Étude expérimentale sur les 10\,000 relevés synthétiques du jeu de données AI4I 2020.\par}
+\vspace{9mm}
+\note{\textbf{Résultat principal}\\[4pt]
+Sur 68 pannes observées dans le jeu de test, le détecteur en repère 57. Il produit 4 fausses alertes et manque 11 pannes. Le rappel de 83,82\,\% reste inférieur à l'objectif de 90\,\%.}
+\vspace{9mm}
+\sub{Équipe de projet}
+Wissal Arras \enspace $\cdot$ \enspace Adam Atfrhy \enspace $\cdot$ \enspace Assiya Marzak\\[4pt]
+Bouargane Bouthaina \enspace $\cdot$ \enspace Nisrine Regragui
+\vfill
+{\small\textbf{Développement et déploiement d'applications intelligentes}\\
+Enseignant\enspace Fouad Agramelal \hfill Version 1.0\par}
+\headpage{02}{De la mesure à la décision}
+Un technicien souhaite détecter un cycle inhabituel avant de décider d'un contrôle. Une panne manquée peut entraîner une casse ou un arrêt imprévu. À l'inverse, des signalements trop fréquents peuvent provoquer des inspections inutiles. Ce compromis guide le choix du seuil.
+
+\sub{Trois questions, trois modèles}
+\begin{tabularx}{\linewidth}{@{}p{3.9cm}p{3.7cm}X@{}}
+\textbf{Question}&\textbf{Modèle}&\textbf{Résultat affiché}\\ \hline
+Y a-t-il un risque ?&Random Forest&Score de panne et alerte au seuil retenu.\\
+Quel mode est probable ?&LightGBM&Une hypothèse parmi cinq modes, uniquement en cas d'alerte.\\
+Quelle marge reste-t-il ?&CatBoost&Durée estimée avant la limite théorique de 240 minutes d'usure.\\ \hline
+\end{tabularx}
+\sub{Préparation des données}
+Le fichier comprend 14 colonnes. Les entrées sont la gamme L, M ou H, les deux températures en kelvins, la vitesse de rotation en tours par minute, le couple en newtons-mètres et l'usure en minutes. Les identifiants et les indicateurs de panne sont exclus des prédicteurs.
+
+Le calcul ajoute trois grandeurs. L'écart thermique vaut la température du procédé moins celle de l'air. Pour une vitesse $n$ et un couple $C$, la puissance vaut $2\pi nC/60$. La charge relative rapporte le produit du couple et de l'usure à une référence propre à la gamme.
+
+\sub{Évaluation reproductible}
+La partition stratifiée, de graine 42, réserve 2\,000 cycles au test. Sur les 8\,000 restants, 6\,400 servent au premier entraînement et 1\,600 au choix du seuil. Le détecteur est ensuite réentraîné sur les 8\,000 cycles.
+\note{\textbf{Limite de généralisation.} Deux cycles voisins peuvent appartenir à des groupes différents. Pour valider une utilisation industrielle, il faudrait tester sur de nouvelles machines et des périodes ultérieures.}
+\headpage{03}{Résultats et coût des erreurs}
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\textbf{Indicateur}&\textbf{Modèle}&\textbf{Référence}&\textbf{Objectif}\\ \hline
+Rappel&\textcolor{rust}{83,82\,\%}&58,82\,\%&$\geq 90$\,\%\\
+Précision&93,44\,\%&20,20\,\%&$\geq 80$\,\%\\
+F1 macro du diagnostic&0,959&1,000&$\geq 0,82$\\
+Erreur moyenne absolue&0,494 min&0 min&$\leq 8$ min\\
+$R^2$ théorique&0,9999&1,0000&$\geq 0,88$\\ \hline
+\end{tabularx}
+\sub{Détection sur les 2\,000 cycles de test}
+\begin{tabularx}{\linewidth}{@{}Xrr@{}}
+\textbf{Situation observée}&\textbf{Alerte}&\textbf{Sans alerte}\\ \hline
+Panne&57&\textcolor{rust}{11}\\
+Fonctionnement normal&4&1\,928\\ \hline
+\end{tabularx}
+
+La règle de référence déclenche au-delà de 200 minutes d'usure ou de 60 Nm. Elle manque 28 pannes et produit 158 fausses alertes. Le modèle améliore ces deux résultats. Il reste toutefois en dessous du rappel demandé.
+
+\sub{Pourquoi un seuil de 30,56\,\% ?}
+Pour cet exercice, une panne manquée coûte dix unités et une fausse alerte une unité. Sous la contrainte de 80\,\% de précision, le seuil $55/180$ minimise le coût de validation, soit $10\times6+4=64$. Sur le test, le coût atteint 114, contre 438 pour la règle et 111 pour l'ancien seuil de 21\,\%. La pondération devra être confirmée avec l'atelier.
+
+\sub{Diagnostic et durée restante}
+Le F1 porte sur 65 cas à mode unique, dont seulement quatre pannes aléatoires. Les règles obtiennent un meilleur score. Les cas multiples demandent une évaluation complémentaire.
+
+La cible de durée est $\max(0,240-\mathrm{usure})$. La formule reproduit cette valeur exactement. Une faible erreur de CatBoost ne prouve donc pas que le modèle prévoit la date de panne.
+\headpage{04}{Démonstration et explicabilité}
+\IfFileExists{interface.png}{\includegraphics[width=\linewidth]{interface.png}}{\note{Lancer le scénario Alerte thermique dans le tableau de bord.}}
+{\small\color{sea}Figure 1. Interface de diagnostic web du projet, scénario d'alerte thermique.\par}
+\sub{Lecture du scénario}
+Le cycle de gamme L présente un air à 302,1 K, un procédé à 309,8 K, une vitesse de 1\,250 tr/min, un couple de 64 Nm et une usure de 213 minutes. Le score atteint 97,2\,\%. Le diagnostic suggère un défaut de dissipation thermique (HDF). La marge calculée est de 27 minutes et CatBoost estime 27,3 minutes.
+\sub{Comment lire les contributions ?}
+Pour chaque arbre, on mesure la variation du score entre chaque nœud et son enfant sur le chemin emprunté. La moyenne de ces variations par variable s'ajoute au score initial de 3,38\,\%. La charge contribue ici à hauteur de 56,40 points. Cette décomposition décrit le calcul du détecteur. Le diagnostic HDF provient d'un autre modèle.
+\note{Le score est non calibré. Le technicien doit confirmer l'hypothèse à partir des mesures et du contexte réel. L'application ne commande aucun arrêt.}
+\headpage{05}{Architecture, assistant et livraison}
+\sub{Du navigateur aux modèles}
+Le client HTML, CSS et JavaScript envoie les mesures à FastAPI. Le schéma Pydantic contrôle les types, les bornes et la gamme. L'API et la commande \texttt{maintai-predict} utilisent le même calcul des variables. Les résultats sont consultables par cycle ou par lot CSV.
+\sub{Assistant documentaire}
+Un technicien peut décrire un incident en texte libre. Le formulaire affiche les valeurs extraites et les champs à compléter avant validation. La recherche locale compare la question à sept fiches avec TF-IDF. Le mode Ollama combine ce classement avec des représentations vectorielles et sélectionne une fiche parmi les passages proposés. Le serveur vérifie la source et restitue l'extrait.
+
+Sur sept questions de contrôle, la fiche attendue arrive six fois en première position et sept fois parmi les deux premières. La requête sur l'usure place la surcharge avant l'usure de l'outil. Ce résultat mesure la recherche sur un petit corpus pédagogique.
+\sub{Contrôles et exploitation}
+\begin{tabularx}{\linewidth}{@{}p{3.4cm}X@{}}
+\textbf{Contrôle}&\textbf{Preuve et portée}\\ \hline
+Accès&Deux rôles par clé API. La supervision requiert le rôle responsable. Les secrets restent hors du dépôt.\\
+Tests&14 tests locaux réussis, dont les entrées invalides, les droits, la cohérence des contributions et les citations.\\
+Traçabilité&DVC conserve les empreintes du pipeline. MLflow consigne les paramètres, les mesures et les artefacts.\\
+Surveillance&Latence au 95e percentile et décalage des moyennes après 20 cycles, sur une fenêtre de 200 relevés.\\
+Livraison&Interface testée en HTTPS temporaire. Configuration Compose vérifiée. Exécution Docker et intégration continue distante à confirmer.\\ \hline
+\end{tabularx}
+
+Le calcul classique fonctionne sur processeur sans appel génératif. Avec Ollama, une question sollicite l'encodage de la requête et une génération. L'index des fiches est conservé en mémoire.
+\headpage{06}{Répartition proposée et soutenance}
+Cette organisation répartit les responsabilités de préparation entre cinq membres. Elle reste à valider en équipe. Chaque membre doit pouvoir expliquer l'ensemble du projet.
+\sub{Responsabilités et livrables}
+\begin{tabularx}{\linewidth}{@{}p{3.3cm}Xr@{}}
+\textbf{Membre}&\textbf{Périmètre et démonstration}&\textbf{Durée}\\ \hline
+Wissal Arras&Présenter le besoin industriel, les risques et les six entrées. Montrer la construction des variables et le découpage des données.&1 min 20\\
+Adam Atfrhy&Comparer les trois modèles aux règles. Lire la matrice de confusion, justifier le seuil et expliquer les limites de la durée estimée.&1 min 50\\
+Assiya Marzak&Présenter le contrat FastAPI et la validation Pydantic. Montrer la différence entre les deux rôles et les tests automatisés.&1 min 30\\
+Bouargane Bouthaina&Utiliser le tableau de bord et le CSV. Extraire un relevé par Ollama, poser une question et vérifier la fiche citée par le RAG.&1 min 50\\
+Nisrine Regragui&Montrer MLflow, DVC et la supervision. Présenter Docker, le workflow GitHub et le bilan de livraison avec les limites restantes.&1 min 30\\ \hline
+\textbf{Ensemble}&\textbf{Démonstration complète}&\textbf{8 min}\\
+\end{tabularx}
+
+\sub{Vérifications avant la présentation}
+Répéter le scénario sur une machine propre. Vérifier les droits des deux rôles et préparer une démonstration locale sans Ollama si le service est indisponible. Distinguer les vérifications locales des résultats obtenus sur une plateforme distante. Prévoir cinq minutes de questions individuelles.
+\vfill
+{\small\textbf{Références}\\
+S. Matzka, \textit{AI4I 2020 Predictive Maintenance Dataset}, UCI, licence CC BY 4.0, DOI 10.24432/C5HS5C.\\
+F. Agramelal, \textit{Applications intelligentes}, séance 12, cours p. 50 et polycopié pp. 5--6.\\
+MaintAI 1.0, \texttt{metrics.json}, \texttt{maintai/train.py}, \texttt{test\_project.py} et fiche modèle.}
+\end{document}

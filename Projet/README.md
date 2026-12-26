@@ -66,3 +66,9 @@ La racine du ZIP reproduit la structure GitHub, avec Projet et .github/workflows
 - [Résultats détaillés](metrics.json)
 
 Données synthétiques de Stephan Matzka, [AI4I 2020, UCI](https://doi.org/10.24432/C5HS5C), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le rappel de 83,82 % reste sous le seuil demandé. Le temps affiché estime une marge théorique d’usure. Ne jamais commander une machine à partir de cette démonstration.
+
+## Équipe et rapport de soutenance
+
+- [Répartition des tâches et temps de parole](REPARTITION.md)
+- [Rapport de soutenance en PDF](docs/Rapport_MaintAI.pdf)
+- [Source LaTeX](docs/Rapport_MaintAI.tex) et [illustration](docs/interface.png)
